@@ -1,10 +1,16 @@
 // =============================================================
 // GROQ PROVIDER — ESM
-// Calls Groq's OpenAI-compatible API (free tier)
-// Primary model: llama-3.3-70b-versatile with auto-fallbacks
+// Calls Groq's OpenAI-compatible API
+// Primary active model: llama-3.3-70b-versatile
 // =============================================================
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+
+// Known deprecated Groq models to skip
+const DEPRECATED_GROQ_MODELS = new Set([
+  'llama-3.1-8b-instant',
+  'llama3-8b-8192'
+]);
 
 /**
  * @param {string} systemPrompt
@@ -15,16 +21,18 @@ export async function callGroq(systemPrompt, messages) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error('GROQ_API_KEY is not set');
 
+  const customModel = process.env.AI_MODEL;
+  const validCustomModel = (customModel && !DEPRECATED_GROQ_MODELS.has(customModel)) ? customModel : null;
+
   const modelsToTry = [
-    process.env.AI_MODEL,
+    validCustomModel,
     'llama-3.3-70b-versatile',
-    'llama3-70b-8192',
     'gemma2-9b-it',
     'llama-3.2-3b-preview',
-    'llama-3.1-8b-instant'
+    'mixtral-8x7b-32768'
   ].filter(Boolean);
 
-  let lastError;
+  const errors = [];
   for (const model of modelsToTry) {
     try {
       const response = await fetch(GROQ_API_URL, {
@@ -45,7 +53,7 @@ export async function callGroq(systemPrompt, messages) {
 
       if (!response.ok) {
         const errText = await response.text();
-        throw new Error(`Groq model ${model} returned ${response.status}: ${errText}`);
+        throw new Error(`[Groq:${model}] HTTP ${response.status}: ${errText}`);
       }
 
       const data = await response.json();
@@ -53,9 +61,9 @@ export async function callGroq(systemPrompt, messages) {
       if (content) return content.trim();
     } catch (err) {
       console.warn(`[callGroq] ${err.message}`);
-      lastError = err;
+      errors.push(err.message);
     }
   }
 
-  throw lastError || new Error('All Groq models failed');
+  throw new Error(errors.join(' | '));
 }

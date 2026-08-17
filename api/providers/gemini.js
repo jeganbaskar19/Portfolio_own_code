@@ -1,8 +1,12 @@
 // =============================================================
 // GOOGLE GEMINI PROVIDER — ESM
-// Calls Gemini REST API (free tier)
-// Primary model: gemini-2.0-flash / gemini-1.5-flash-latest
+// Calls Gemini REST API
+// Primary models: gemini-2.0-flash / gemini-2.0-flash-lite
 // =============================================================
+
+const DEPRECATED_GEMINI_MODELS = new Set([
+  'gemini-1.5-pro'
+]);
 
 /**
  * @param {string} systemPrompt
@@ -20,12 +24,12 @@ export async function callGemini(systemPrompt, messages) {
 
   const modelsToTry = [
     'gemini-2.0-flash',
-    'gemini-1.5-flash-latest',
     'gemini-2.0-flash-lite',
-    'gemini-1.5-pro'
-  ];
+    'gemini-1.5-flash-latest',
+    'gemini-1.5-flash'
+  ].filter((m) => !DEPRECATED_GEMINI_MODELS.has(m));
 
-  let lastError;
+  const errors = [];
   for (const model of modelsToTry) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -45,7 +49,7 @@ export async function callGemini(systemPrompt, messages) {
 
       if (!response.ok) {
         const errText = await response.text();
-        throw new Error(`Gemini model ${model} returned ${response.status}: ${errText}`);
+        throw new Error(`[Gemini:${model}] HTTP ${response.status}: ${errText}`);
       }
 
       const data = await response.json();
@@ -53,9 +57,9 @@ export async function callGemini(systemPrompt, messages) {
       if (content) return content.trim();
     } catch (err) {
       console.warn(`[callGemini] ${err.message}`);
-      lastError = err;
+      errors.push(err.message);
     }
   }
 
-  throw lastError || new Error('All Gemini models failed');
+  throw new Error(errors.join(' | '));
 }
