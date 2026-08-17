@@ -1,12 +1,8 @@
 // =============================================================
 // GOOGLE GEMINI PROVIDER — ESM
 // Calls Gemini REST API
-// Primary models: gemini-2.0-flash / gemini-2.0-flash-lite
+// Models: gemini-3.6-flash / gemini-3.5-flash-lite
 // =============================================================
-
-const DEPRECATED_GEMINI_MODELS = new Set([
-  'gemini-1.5-pro'
-]);
 
 /**
  * @param {string} systemPrompt
@@ -23,11 +19,10 @@ export async function callGemini(systemPrompt, messages) {
   }));
 
   const modelsToTry = [
-    'gemini-2.0-flash',
-    'gemini-2.0-flash-lite',
-    'gemini-1.5-flash-latest',
-    'gemini-1.5-flash'
-  ].filter((m) => !DEPRECATED_GEMINI_MODELS.has(m));
+    'gemini-3.6-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash'
+  ];
 
   const errors = [];
   for (const model of modelsToTry) {

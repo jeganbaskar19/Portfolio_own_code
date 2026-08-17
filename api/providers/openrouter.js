@@ -1,14 +1,9 @@
 // =============================================================
 // OPENROUTER PROVIDER — ESM
-// Calls OpenRouter 100% free active models
+// Calls OpenRouter active models
 // =============================================================
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-
-const DEPRECATED_OPENROUTER_MODELS = new Set([
-  'mistralai/mistral-7b-instruct:free',
-  'mistralai/mistral-small-24b-instruct-2501:free'
-]);
 
 /**
  * @param {string} systemPrompt
@@ -19,17 +14,14 @@ export async function callOpenRouter(systemPrompt, messages) {
   const apiKey = process.env.openrouterkey || process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error('OPENROUTER_API_KEY is not set');
 
-  const customModel = process.env.OPENROUTER_MODEL;
-  const validCustomModel = (customModel && !DEPRECATED_OPENROUTER_MODELS.has(customModel)) ? customModel : null;
-
   const modelsToTry = [
-    validCustomModel,
-    'google/gemma-2-9b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free',
-    'deepseek/deepseek-r1:free',
-    'qwen/qwen-2.5-7b-instruct:free',
-    'meta-llama/llama-3.2-3b-instruct:free'
-  ].filter(Boolean);
+    'openrouter/auto',
+    'google/gemini-2.0-flash-lite-001:free',
+    'meta-llama/llama-3.1-8b-instruct:free',
+    'meta-llama/llama-3.3-70b-instruct',
+    'deepseek/deepseek-r1',
+    'qwen/qwen-2.5-7b-instruct'
+  ];
 
   const errors = [];
   for (const model of modelsToTry) {
