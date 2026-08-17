@@ -39,7 +39,7 @@ export async function callGemini(systemPrompt, messages) {
             temperature: 0.5
           }
         }),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(6000)
       });
 
       if (!response.ok) {

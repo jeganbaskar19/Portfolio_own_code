@@ -67,16 +67,18 @@ function AIAssistant() {
 
         const data = await response.json();
 
-        // If AI returned a real answer — use it
+        // If AI returned a real answer — use it immediately
         if (data.source === 'ai' && data.answer) {
           setAiMode(true);
-          setTimeout(() => {
-            setMessages((prev) => [
-              ...prev,
-              { role: 'bot', text: data.answer, source: 'ai', provider: data.provider }
-            ]);
-            setTyping(false);
-          }, THINK_DELAY());
+          console.log(
+            `%c🤖 [AIAssistant] Responded via ${data.provider.toUpperCase()} AI`,
+            'color: #10b981; font-weight: bold; background: #064e3b; padding: 4px 8px; border-radius: 4px;'
+          );
+          setMessages((prev) => [
+            ...prev,
+            { role: 'bot', text: data.answer, source: 'ai', provider: data.provider }
+          ]);
+          setTyping(false);
           return;
         }
 
