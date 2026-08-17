@@ -1,11 +1,10 @@
 // =============================================================
 // GROQ PROVIDER — ESM
-// Calls Groq's OpenAI-compatible API (free tier: 14,400 req/day)
-// Model: llama-3.1-8b-instant (fast, capable, free)
+// Calls Groq's OpenAI-compatible API (free tier)
+// Primary model: llama-3.3-70b-versatile with auto-fallbacks
 // =============================================================
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.1-8b-instant';
 
 /**
  * @param {string} systemPrompt
@@ -16,31 +15,47 @@ export async function callGroq(systemPrompt, messages) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error('GROQ_API_KEY is not set');
 
-  const model = process.env.AI_MODEL || DEFAULT_MODEL;
+  const modelsToTry = [
+    process.env.AI_MODEL,
+    'llama-3.3-70b-versatile',
+    'llama3-70b-8192',
+    'gemma2-9b-it',
+    'llama-3.2-3b-preview',
+    'llama-3.1-8b-instant'
+  ].filter(Boolean);
 
-  const response = await fetch(GROQ_API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: systemPrompt }, ...messages],
-      max_tokens: 250,
-      temperature: 0.5,
-      stream: false
-    }),
-    signal: AbortSignal.timeout(12000)
-  });
+  let lastError;
+  for (const model of modelsToTry) {
+    try {
+      const response = await fetch(GROQ_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'system', content: systemPrompt }, ...messages],
+          max_tokens: 250,
+          temperature: 0.5,
+          stream: false
+        }),
+        signal: AbortSignal.timeout(12000)
+      });
 
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Groq API error ${response.status}: ${err}`);
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Groq model ${model} returned ${response.status}: ${errText}`);
+      }
+
+      const data = await response.json();
+      const content = data?.choices?.[0]?.message?.content;
+      if (content) return content.trim();
+    } catch (err) {
+      console.warn(`[callGroq] ${err.message}`);
+      lastError = err;
+    }
   }
 
-  const data = await response.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error('Groq returned an empty response');
-  return content.trim();
+  throw lastError || new Error('All Groq models failed');
 }
