@@ -25,7 +25,7 @@ export const personal = {
   },
   location: 'Coimbatore, Tamil Nadu, India',
   resumeUrl: '/Jegan_Baskar_Associate_FullStack_Developer.pdf',
-  profileImage: '/profile.jpg',
+  profileImage: '/profile.webp',
   quote: {
     text: "Great software isn't written.\nIt's debugged, refined, and shipped.",
     author: 'Jegan Baskar'
