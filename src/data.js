@@ -394,11 +394,6 @@ export const socials = [
     url: 'https://www.jeganbaskar.in/#home',
     previewImage: '/portfolio-preview.png'
   },
-  {
-    id: 'instagram', label: 'Instagram', icon: 'instagram',
-    url: 'https://www.instagram.com/jegan.__.stark/',
-    previewImage: '/instagram-preview.png'
-  },
 ];
 
 export const contact = {
